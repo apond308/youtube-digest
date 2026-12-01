@@ -75,6 +75,7 @@ See [`.env.example`](.env.example), [`channels.example.yaml`](channels.example.y
 | `GMAIL_ADDRESS` | Gmail address for sending digests | *(required)* |
 | `GMAIL_APP_PASSWORD` | Gmail app password ([create one here](https://support.google.com/accounts/answer/185833)) | *(required)* |
 | `MAX_VIDEOS_PER_DAY` | Global max videos per subscriber per run | `0` (no limit) |
+| `DAILY_DIGEST_ENABLED` | `false` turns off the scheduled digest in server mode; the web form still works | `true` |
 
 Both providers may use any OpenAI-compatible API, and they can use different
 services. If the primary fails, the backup is attempted automatically. The
@@ -94,6 +95,8 @@ youtube-digest serve --reload     # auto-reload for development
 ```
 
 In server mode, APScheduler runs the daily digest automatically at **05:00 America/Los_Angeles**.
+Set `DAILY_DIGEST_ENABLED=false` to keep the web form (on-demand summaries) running without the
+scheduled digest; `/api/health` then reports `"daily_digest": "disabled"`.
 
 ## API Endpoints
 

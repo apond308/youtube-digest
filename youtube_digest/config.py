@@ -104,6 +104,12 @@ GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD")
 MAX_VIDEOS_PER_DAY = int(os.getenv("MAX_VIDEOS_PER_DAY", "0"))
 
 # ---------------------------------------------------------------------------
+# Server mode
+# ---------------------------------------------------------------------------
+# false = no scheduled 05:00 digest; the web form (on-demand summaries) still works.
+DAILY_DIGEST_ENABLED = os.getenv("DAILY_DIGEST_ENABLED", "true").strip().lower() not in {"0", "false", "no", "off"}
+
+# ---------------------------------------------------------------------------
 # Channel registry  (loaded from channels.yaml)
 # ---------------------------------------------------------------------------
 

@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
-from .config import TEMPLATES_DIR
+from .config import DAILY_DIGEST_ENABLED, TEMPLATES_DIR
 from .pipeline import main as run_daily_digest
 from .pipeline import summarize_single_video
 from .storage.subscribers import load_subscribers
@@ -65,20 +65,25 @@ def _run_on_demand_job(video_url: str, subscriber_email: str) -> None:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Manage scheduler lifecycle with app startup/shutdown."""
-    scheduler = AsyncIOScheduler(timezone=PACIFIC_TZ)
-    scheduler.add_job(
-        _run_daily_digest_job,
-        trigger=CronTrigger(hour=5, minute=0, timezone=PACIFIC_TZ),
-        id="daily-digest",
-        replace_existing=True,
-    )
-    scheduler.start()
-    logger.info("Scheduler started: daily digest at 05:00 America/Los_Angeles")
+    scheduler: AsyncIOScheduler | None = None
+    if DAILY_DIGEST_ENABLED:
+        scheduler = AsyncIOScheduler(timezone=PACIFIC_TZ)
+        scheduler.add_job(
+            _run_daily_digest_job,
+            trigger=CronTrigger(hour=5, minute=0, timezone=PACIFIC_TZ),
+            id="daily-digest",
+            replace_existing=True,
+        )
+        scheduler.start()
+        logger.info("Scheduler started: daily digest at 05:00 America/Los_Angeles")
+    else:
+        logger.info("Daily digest schedule disabled (DAILY_DIGEST_ENABLED=false); on-demand summaries only")
     try:
         yield
     finally:
-        scheduler.shutdown(wait=False)
-        logger.info("Scheduler stopped")
+        if scheduler is not None:
+            scheduler.shutdown(wait=False)
+            logger.info("Scheduler stopped")
 
 
 app = FastAPI(title="YouTube Digest", version="1.0.0", lifespan=lifespan)
@@ -98,7 +103,10 @@ async def index(request: Request) -> HTMLResponse:
 @app.get("/api/health")
 async def health() -> dict[str, str]:
     """Health endpoint for uptime checks."""
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "daily_digest": "05:00 America/Los_Angeles" if DAILY_DIGEST_ENABLED else "disabled",
+    }
 
 
 @app.post("/api/summarize")
